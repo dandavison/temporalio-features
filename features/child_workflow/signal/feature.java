@@ -74,7 +74,7 @@ public interface feature extends Feature {
   class Impl implements feature {
 
     @Override
-    public void prepareWorker(Worker worker) {
+    public void registerWorkflowImplementationTypes(Worker worker) {
       worker.registerWorkflowImplementationTypes(ParentWorkflowImpl.class);
       worker.registerWorkflowImplementationTypes(ChildWorkflowImpl.class);
     }

@@ -23,6 +23,8 @@ import io.temporal.worker.Worker;
 import io.temporal.worker.WorkerFactory;
 import io.temporal.worker.WorkerFactoryOptions;
 import io.temporal.worker.WorkerOptions;
+import io.temporal.workflow.WorkflowInterface;
+
 import java.io.Closeable;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -94,10 +96,15 @@ public class Runner implements Closeable {
     var workerBuild = WorkerOptions.newBuilder();
     feature.workerOptions(workerBuild);
     this.worker = workerFactory.newWorker(config.taskQueue, workerBuild.build());
-    feature.prepareWorker(this.worker);
 
-    // Register workflow class
-    worker.registerWorkflowImplementationTypes(featureInfo.factoryClass);
+    // Allow user to register workflows
+    feature.registerWorkflowImplementationTypes(this.worker);
+
+    // Automatically register a workflow if it is implemented by the feature itself
+    if (Arrays.stream(featureInfo.factoryClass.getInterfaces())
+        .anyMatch(i -> i.isAnnotationPresent(WorkflowInterface.class))) {
+      worker.registerWorkflowImplementationTypes(featureInfo.factoryClass);
+    }
 
     // Register activity impl if any direct interfaces have the annotation
     if (Arrays.stream(feature.getClass().getInterfaces())

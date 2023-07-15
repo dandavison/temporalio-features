@@ -54,6 +54,11 @@ public class PreparedFeature {
 
   PreparedFeature(Class<? extends Feature> factoryClass) {
     this.factoryClass = factoryClass;
+    // It's quite deeply engrained in the design of the runner that the feature
+    // itself implements a workflow. This is being used e.g. to get the workflow
+    // method to run:
+    // var method = runner.featureInfo.metadata.getWorkflowMethods().get(0);
+    // return new Run(method, execution);
     this.metadata = POJOWorkflowImplMetadata.newInstance(factoryClass);
     // Directory is the package, but slashes instead of dots. We use string
     // instead of nio Path because we don't want platform-specific separator.

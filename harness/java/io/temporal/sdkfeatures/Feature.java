@@ -42,6 +42,5 @@ public interface Feature {
     runner.checkCurrentAndPastHistories(run);
   }
 
-  // This may be used to e.g. register additional workflow classes
-  default void prepareWorker(Worker worker) {}
+  default void registerWorkflowImplementationTypes(Worker worker) {}
 }
