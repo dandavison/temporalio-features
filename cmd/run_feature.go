@@ -42,6 +42,9 @@ func (r *Runner) GlobFeatures(patterns []string) ([]*RunFeature, error) {
 				match, err := filepath.Match(pattern, dir)
 				if !match && err == nil {
 					match, err = filepath.Match(pattern, dir+"/feature."+r.config.Lang)
+					if !match && err == nil {
+						match, err = filepath.Match(pattern, "features/"+dir+"/feature."+r.config.Lang)
+					}
 				}
 				if err != nil {
 					return fmt.Errorf("invalid pattern %q: %w", pattern, err)
