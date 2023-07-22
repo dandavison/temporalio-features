@@ -32,6 +32,7 @@ import (
 	"go.temporal.io/features/features/schedule/cron"
 	"go.temporal.io/features/features/schedule/pause"
 	"go.temporal.io/features/features/schedule/trigger"
+	upsert_search_attribute "go.temporal.io/features/features/search_attributes/upsert"
 	"go.temporal.io/features/features/signal/external"
 	"go.temporal.io/features/features/telemetry/metrics"
 	update_async_accepted "go.temporal.io/features/features/update/activities"
@@ -86,6 +87,7 @@ func init() {
 		update_task_failure.Feature,
 		update_validation_replay.Feature,
 		update_worker_restart.Feature,
+		upsert_search_attribute.Feature,
 		only_appropriate_worker_gets_task.Feature,
 		unversioned_worker_no_task.Feature,
 		versions_added_while_worker_polling.Feature,
