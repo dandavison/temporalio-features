@@ -157,7 +157,7 @@ class Runner:
         start_options = {
             "id": f"{self.feature.rel_dir}-{uuid.uuid4()}",
             "task_queue": self.task_queue,
-            "execution_timeout": timedelta(minutes=1),
+            "execution_timeout": timedelta(seconds=10),
         }
         start_options |= self.feature.start_options
         return await self.client.start_workflow(defn.name, **start_options)  # type: ignore
@@ -169,6 +169,9 @@ class Runner:
                 assert result == self.feature.expect_run_result
 
         except Exception as err:
+            # import pdb
+
+            # pdb.set_trace()
             if self.feature.expect_activity_error:
                 if not isinstance(err, WorkflowFailureError):
                     raise TypeError("Expected activity error") from err

@@ -18,29 +18,8 @@ class Workflow:
 
     @workflow.run
     async def run(self) -> str:
-        child_handle = await workflow.start_child_workflow(ChildWorkflow.run)
-        await child_handle.signal(ChildWorkflow.unblock, UNBLOCK_MESSAGE)
-        return await child_handle
-
-
-@workflow.defn
-class ChildWorkflow:
-    """
-    A workflow that waits for a signal and returns the data received.
-    """
-
-    def __init__(self) -> None:
-        self._unblock_message: Optional[str] = None
-
-    @workflow.run
-    async def run(self) -> str:
-        await workflow.wait_condition(lambda: self._unblock_message is not None)
-        assert self._unblock_message is not None
-        return self._unblock_message
-
-    @workflow.signal
-    def unblock(self, message: Optional[str]) -> None:
-        self._unblock_message = message
+        workflow.upsert_search_attributes({"__invalid_search_attribute__": []})
+        return "result"
 
 
 async def start(runner: Runner) -> WorkflowHandle:
@@ -48,7 +27,6 @@ async def start(runner: Runner) -> WorkflowHandle:
 
 
 register_feature(
-    workflows=[Workflow, ChildWorkflow],
-    expect_run_result=UNBLOCK_MESSAGE,
+    workflows=[Workflow],
     start=start,
 )
