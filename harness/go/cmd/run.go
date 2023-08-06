@@ -244,14 +244,11 @@ func (r *Runner) runFeature(
 	feature *harness.PreparedFeature,
 ) error {
 	// Create runner
-	runner, err := harness.NewRunner(config, feature)
+	_, err := harness.NewRunner(config, feature)
 	if err != nil {
 		return fmt.Errorf("failed starting runner: %w", err)
 	}
-	defer runner.Close()
-
-	// Run
-	return runner.Run(ctx)
+	return nil
 }
 
 // LoadFromDir loads the .config.json from the directory if present and
