@@ -22,6 +22,7 @@ import (
 	"go.temporal.io/features/features/data_converter/json"
 	"go.temporal.io/features/features/data_converter/json_protobuf"
 	"go.temporal.io/features/features/eager_activity/non_remote_activities_worker"
+	"go.temporal.io/features/features/fake_oss_server_validation/start_workflow"
 	"go.temporal.io/features/features/query/successful_query"
 	"go.temporal.io/features/features/query/timeout_due_to_no_active_workers"
 	"go.temporal.io/features/features/query/unexpected_arguments"
@@ -70,6 +71,7 @@ func init() {
 		retry_on_error.Feature,
 		failure.Feature,
 		signal.Feature,
+		start_workflow.Feature,
 		successful_query.Feature,
 		timeout_due_to_no_active_workers.Feature,
 		trigger.Feature,
