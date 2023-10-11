@@ -52,4 +52,5 @@ require (
 replace (
 	github.com/temporalio/features/features => ./features
 	github.com/temporalio/features/harness/go => ./harness/go
+	go.temporal.io/sdk => /Users/dan/src/temporalio/sdk-go
 )
