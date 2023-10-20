@@ -1,0 +1,45 @@
+#!/usr/bin/env python
+import os
+import sys
+from pathlib import Path
+
+LANGS = ["cs", "go", "py", "ts"]
+
+
+def get_features():
+    for root, dirs, files in os.walk("."):
+        if not dirs and "README.md" in files:
+            root = Path(root)
+            langs = {
+                lang for _, _, lang in (f.partition("feature.") for f in files) if lang
+            }
+
+            feature = root.parent.name
+            subfeature = root.name
+            yield feature, subfeature, langs
+
+
+write = sys.stdout.write
+
+
+def coverage():
+    write(" " * 30)
+    write(" ".join(LANGS))
+    curr_feature = None
+    for feature, subfeature, langs in get_features():
+        if feature != curr_feature:
+            write(f"{feature:15s}")
+            curr_feature = feature
+        else:
+            write(" " * 15)
+        write(" " * 15 + f"{subfeature:15s}")
+        for lang in LANGS:
+            if lang in langs:
+                write("* ")
+            else:
+                write("  ")
+        write("\n")
+
+
+if __name__ == "__main__":
+    coverage()
