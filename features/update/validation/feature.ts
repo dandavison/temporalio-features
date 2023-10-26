@@ -1,4 +1,3 @@
-import { logToFile } from '@temporalio/common';
 import { Feature } from '@temporalio/harness';
 import * as wf from '@temporalio/workflow';
 import * as assert from 'assert';
@@ -12,8 +11,7 @@ export const feature = new Feature({
     try {
       await handle.executeUpdate(myUpdate, { args: ['reject-me'] });
     } catch (err) {
-      logToFile(`Caught expected validation error: ${err}\n`, 'user-app', 'blue');
-      assert.equal((err as Error).message, 'Workflow Update failed');
+      assert.equal(err, 'Rejecting update');
     }
     await handle.executeUpdate(myUpdate, { args: ['accept-me'] });
     await runner.waitForRunResult(handle);
