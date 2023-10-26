@@ -2,28 +2,45 @@ import { Feature } from '@temporalio/harness';
 import * as wf from '@temporalio/workflow';
 import * as assert from 'assert';
 
-const myUpdate = wf.defineUpdate<string, string[]>('myUpdate');
-const updateArg = 'update-arg';
+const WORKFLOW_INITIAL_STATE = '';
+const UPDATE_ARG = 'update-arg';
+const BAD_UPDATE_ARG = 'reject-me';
+const UPDATE_RESULT = 'update-result';
+
+const myUpdate = wf.defineUpdate<string, [string]>('myUpdate');
+
+/**
+ * A workflow with a signal and signal validator. If accepted, the signal makes
+ * a change to workflow state. The workflow does not terminate until such a
+ * change occurs.
+ */
+export async function workflow(): Promise<string> {
+  let state = WORKFLOW_INITIAL_STATE;
+  const update = (arg: string) => {
+    state = arg;
+    return UPDATE_RESULT;
+  };
+  const validate = (arg: string) => {
+    if (arg == BAD_UPDATE_ARG) {
+      throw new Error('Invalid Update argument');
+    }
+  };
+  wf.setHandler(myUpdate, update, validate);
+  await wf.condition(() => state != WORKFLOW_INITIAL_STATE);
+  return state;
+}
 
 export const feature = new Feature({
   workflow,
   checkResult: async (runner, handle) => {
-    // TODO: checkServerSupportsUpdate()
-    const updateResult = await handle.executeUpdate(myUpdate, { args: [updateArg] });
-    assert.equal(updateResult, 'update-return-value' + ':' + updateArg);
+    // TODO: check server supports update
+    try {
+      await handle.executeUpdate(myUpdate, { args: [BAD_UPDATE_ARG] });
+      assert.ok(false, 'Expected Update to be rejected due to validation failure');
+    } catch {}
+    const updateResult = await handle.executeUpdate(myUpdate, { args: [UPDATE_ARG] });
+    assert.equal(updateResult, UPDATE_RESULT);
     const workflowResult = await runner.waitForRunResult(handle);
-    assert.equal(workflowResult, updateArg);
+    assert.equal(workflowResult, UPDATE_ARG);
   },
 });
-
-export async function workflow(): Promise<string> {
-  let result = '';
-  wf.setHandler(myUpdate, (arg: string) => {
-    result = arg;
-    return 'update-return-value' + ':' + arg;
-  });
-  await wf.condition(() => {
-    return result != '';
-  });
-  return result;
-}
