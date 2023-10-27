@@ -82,7 +82,7 @@ class Workflow:
 
 async def checker(_: Runner, handle: WorkflowHandle):
     try:
-        await handle.execute_update("my_update", BAD_UPDATE_ARG)
+        await handle.execute_update(Workflow.my_update, BAD_UPDATE_ARG)
     except WorkflowUpdateFailedError:
         pass
     else:
