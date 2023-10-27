@@ -1,3 +1,4 @@
+import { logToFile } from '@temporalio/common';
 import { WorkflowUpdateFailedError } from '@temporalio/client';
 import { Feature } from '@temporalio/harness';
 import * as wf from '@temporalio/workflow';
@@ -39,11 +40,14 @@ export const feature = new Feature({
     var badUpdateResult = UPDATE_RESULT_NOT_YET_RECEIVED;
     try {
       badUpdateResult = await badUpdateHandle.result();
+      logToFile(`in try badUpdateResult=${badUpdateResult}`, 'client', 'blue');
     } catch (err) {
+      logToFile(`caught error during updateHandle.result(): ${err}`, 'client', 'blue');
       if (!(err instanceof WorkflowUpdateFailedError)) {
         throw err;
       }
     }
+    logToFile(`after try badUpdateResult=${badUpdateResult}`, 'client', 'blue');
     assert.equal(badUpdateResult, UPDATE_RESULT_NOT_YET_RECEIVED);
 
     const updateHandle = await handle.startUpdate(myUpdate, { args: [UPDATE_ARG] });
