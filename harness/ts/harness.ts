@@ -147,6 +147,8 @@ export class Runner<W extends Workflow, A extends UntypedActivities> {
       activities: feature.activities,
       taskQueue: options.taskQueue,
       dataConverter: feature.options.dataConverter,
+      shutdownForceTime: '5s',
+      shutdownGraceTime: '5s',
       bundlerOptions: {
         webpackConfigHook(config) {
           return {
