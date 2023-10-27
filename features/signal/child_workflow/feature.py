@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+from typing import Optional
+
 from temporalio import workflow
 from temporalio.client import WorkflowHandle
 
 from harness.python.feature import Runner, register_feature
 
 CHILD_WORKFLOW_INPUT = "child-input"
-CHILD_WORKFLOW_INITIAL_STATE = "1"
-SIGNAL_ARG = "2"
+SIGNAL_ARG = "signal-arg"
 
 
 @workflow.defn
@@ -24,13 +25,11 @@ class Workflow:
 @workflow.defn
 class ChildWorkflow:
     def __init__(self) -> None:
-        self._state = CHILD_WORKFLOW_INITIAL_STATE
+        self._state: Optional[str] = None
 
     @workflow.run
     async def run(self, input: str) -> str:
-        await workflow.wait_condition(
-            lambda: self._state != CHILD_WORKFLOW_INITIAL_STATE
-        )
+        await workflow.wait_condition(lambda: self._state != None)
         return f"{input} {self._state}"
 
     @workflow.signal
