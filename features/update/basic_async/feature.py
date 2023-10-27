@@ -9,7 +9,6 @@ WORKFLOW_INITIAL_STATE = ""
 UPDATE_ARG = "update-arg"
 BAD_UPDATE_ARG = "reject-me"
 UPDATE_RESULT = "update-result"
-UPDATE_RESULT_NOT_YET_RECEIVED = "update-result-not-yet-received"
 
 
 @workflow.defn
@@ -41,14 +40,12 @@ class Workflow:
 
 async def checker(_: Runner, handle: WorkflowHandle):
     bad_update_handle = await handle.start_update("my_update", BAD_UPDATE_ARG)
-    bad_update_result = UPDATE_RESULT_NOT_YET_RECEIVED
     try:
-        bad_update_result = await bad_update_handle.result()
+        await bad_update_handle.result()
     except WorkflowUpdateFailedError:
         pass
     else:
         assert False, "Expected Update to be rejected due to validation failure"
-    assert bad_update_result == UPDATE_RESULT_NOT_YET_RECEIVED
 
     update_handle = await handle.start_update("my_update", UPDATE_ARG)
     update_result = await update_handle.result()
