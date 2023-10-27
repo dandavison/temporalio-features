@@ -250,7 +250,7 @@ export class Runner<W extends Workflow, A extends UntypedActivities> {
     const startOptions: WorkflowStartOptions = {
       taskQueue: this.options.taskQueue,
       workflowId: `${this.source.relDir}-${randomUUID()}`,
-      workflowExecutionTimeout: 60000,
+      workflowExecutionTimeout: 10000,
       ...(this.feature.options.workflowStartOptions ?? {}),
     };
     return await this.client.start(workflow, startOptions);
