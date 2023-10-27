@@ -18,8 +18,7 @@ class Workflow:
             ChildWorkflow.run, CHILD_WORKFLOW_INPUT
         )
         await child_wf.signal(ChildWorkflow.my_signal, SIGNAL_ARG)
-        await child_wf
-        return child_wf.result()
+        return await child_wf
 
 
 @workflow.defn
