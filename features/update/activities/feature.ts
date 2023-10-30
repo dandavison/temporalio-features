@@ -20,7 +20,7 @@ export const feature = new Feature({
   workflow,
   activities: activitiesImpl,
   checkResult: async (_, handle) => {
-    await handle.executeUpdate(myUpdate, {});
+    await handle.executeUpdate(myUpdate);
     const result = await handle.result();
     assert.equal(result, activityResult * activityCount);
   },
