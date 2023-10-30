@@ -23,8 +23,12 @@ export const feature = new Feature({
 export async function workflow() {
   let count = 0;
   let readyToExitWorkflow = false;
-  wf.setHandler(increment, () => (count += 1));
-  wf.setHandler(exit, () => (readyToExitWorkflow = true));
+  wf.setHandler(increment, () => {
+    count += 1;
+  });
+  wf.setHandler(exit, () => {
+    readyToExitWorkflow = true;
+  });
   wf.setHandler(getCount, () => count);
   await wf.condition(() => readyToExitWorkflow);
   return count;
