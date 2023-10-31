@@ -18,16 +18,16 @@ const myUpdate = wf.defineUpdate<Promise<string>, [string]>('myUpdate');
  */
 export async function workflow(): Promise<string> {
   let state = WORKFLOW_INITIAL_STATE;
-  const update = async (arg: string) => {
+  const handler = async (arg: string) => {
     state = arg;
     return UPDATE_RESULT;
   };
-  const validate = (arg: string) => {
+  const validator = (arg: string) => {
     if (arg == BAD_UPDATE_ARG) {
       throw new Error('Invalid Update argument');
     }
   };
-  wf.setHandler(myUpdate, update, validate);
+  wf.setHandler(myUpdate, handler, {validator});
   await wf.condition(() => state != WORKFLOW_INITIAL_STATE);
   return state;
 }
