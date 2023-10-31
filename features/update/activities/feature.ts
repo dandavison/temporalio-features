@@ -2,7 +2,7 @@ import { Feature } from '@temporalio/harness';
 import * as wf from '@temporalio/workflow';
 import * as assert from 'assert';
 
-const myUpdate = wf.defineUpdate<void, any[]>('myUpdate');
+const myUpdate = wf.defineUpdate<void>('myUpdate');
 const activityCount = 5;
 const activityResult = 6;
 
