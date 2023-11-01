@@ -10,9 +10,9 @@ export const feature = new Feature({
   workflow,
   checkResult: async (_, handle) => {
     const updateId = 'myUpdateId';
-    await handle.executeUpdate(increment, { id: updateId });
+    await handle.executeUpdate(increment, { updateId });
     assert.equal(await handle.query(getCount), 1);
-    await handle.executeUpdate(increment, { id: updateId });
+    await handle.executeUpdate(increment, { updateId });
     assert.equal(await handle.query(getCount), 1);
     await handle.executeUpdate(exit, {});
     const count = await handle.result();
