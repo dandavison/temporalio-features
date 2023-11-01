@@ -9,7 +9,7 @@ const BAD_UPDATE_ARG = 'reject-me';
 const UPDATE_RESULT = 'update-result';
 const UPDATE_RESULT_NOT_YET_RECEIVED = 'update-result-not-yet-received';
 
-const myUpdate = wf.defineUpdate<Promise<string>, [string]>('myUpdate');
+const myUpdate = wf.defineUpdate<string, [string]>('myUpdate');
 
 /**
  * A workflow with a signal and signal validator. If accepted, the signal makes
