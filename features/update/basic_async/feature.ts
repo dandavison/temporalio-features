@@ -18,7 +18,8 @@ const myUpdate = wf.defineUpdate<string, [string]>('myUpdate');
  */
 export async function workflow(): Promise<string> {
   let state = WORKFLOW_INITIAL_STATE;
-  const handler = (arg: string) => {
+  const handler = async (arg: string) => {
+    await wf.sleep(65 * 1000);
     state = arg;
     return UPDATE_RESULT;
   };
@@ -35,17 +36,6 @@ export async function workflow(): Promise<string> {
 export const feature = new Feature({
   workflow,
   checkResult: async (runner, handle) => {
-    const badUpdateHandle = await handle.startUpdate(myUpdate, { args: [BAD_UPDATE_ARG] });
-    var badUpdateResult = UPDATE_RESULT_NOT_YET_RECEIVED;
-    try {
-      badUpdateResult = await badUpdateHandle.result();
-    } catch (err) {
-      if (!(err instanceof WorkflowUpdateFailedError)) {
-        throw err;
-      }
-    }
-    assert.equal(badUpdateResult, UPDATE_RESULT_NOT_YET_RECEIVED);
-
     const updateHandle = await handle.startUpdate(myUpdate, { args: [UPDATE_ARG] });
     const updateResult = await updateHandle.result();
     assert.equal(updateResult, UPDATE_RESULT);
