@@ -39,7 +39,7 @@ class Workflow:
 
 
 async def checker(_: Runner, handle: WorkflowHandle):
-    bad_update_handle = await handle.start_update("my_update", BAD_UPDATE_ARG)
+    bad_update_handle = await handle.start_update(Workflow.my_update, BAD_UPDATE_ARG)
     try:
         await bad_update_handle.result()
     except WorkflowUpdateFailedError:
@@ -47,7 +47,7 @@ async def checker(_: Runner, handle: WorkflowHandle):
     else:
         assert False, "Expected Update to be rejected due to validation failure"
 
-    update_handle = await handle.start_update("my_update", UPDATE_ARG)
+    update_handle = await handle.start_update(Workflow.my_update, UPDATE_ARG)
     update_result = await update_handle.result()
     assert update_result == UPDATE_RESULT
     result = await handle.result()

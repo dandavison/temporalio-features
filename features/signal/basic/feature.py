@@ -31,7 +31,7 @@ async def start(runner: Runner) -> WorkflowHandle:
         task_queue=runner.task_queue,
         execution_timeout=timedelta(minutes=1),
     )
-    await handle.signal("my_signal", SIGNAL_ARG)
+    await handle.signal(Workflow.my_signal, SIGNAL_ARG)
     return handle
 
 
