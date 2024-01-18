@@ -7,29 +7,25 @@ from temporalio.client import WorkflowHandle
 
 from harness.python.feature import Runner, register_feature
 
-CHILD_WORKFLOW_INPUT = "child-input"
-SIGNAL_ARG = "signal-arg"
-
-
 @workflow.defn
 class Workflow:
     @workflow.run
     async def run(self) -> str:
         child_wf = await workflow.start_child_workflow(
-            ChildWorkflow.run, CHILD_WORKFLOW_INPUT
+            ChildWorkflow.run, "child-wf-arg"
         )
-        await child_wf.signal(ChildWorkflow.my_signal, SIGNAL_ARG)
+        await child_wf.signal(ChildWorkflow.my_signal, "signal-arg")
         return await child_wf
 
 
 @workflow.defn
 class ChildWorkflow:
     def __init__(self) -> None:
-        self._state: Optional[str] = None
+        self._state = ""
 
     @workflow.run
     async def run(self, input: str) -> str:
-        await workflow.wait_condition(lambda: self._state != None)
+        await workflow.wait_condition(lambda: self._state != "")
         return f"{input} {self._state}"
 
     @workflow.signal
@@ -43,6 +39,6 @@ async def start(runner: Runner) -> WorkflowHandle:
 
 register_feature(
     workflows=[Workflow, ChildWorkflow],
-    expect_run_result=f"{CHILD_WORKFLOW_INPUT} {SIGNAL_ARG}",
+    expect_run_result=f"child-wf-arg signal-arg",
     start=start,
 )

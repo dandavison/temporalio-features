@@ -5,11 +5,6 @@ from temporalio.client import WorkflowHandle, WorkflowUpdateFailedError
 
 from harness.python.feature import Runner, register_feature
 
-WORKFLOW_INITIAL_STATE = ""
-UPDATE_ARG = "update-arg"
-BAD_UPDATE_ARG = "reject-me"
-UPDATE_RESULT = "update-result"
-
 
 @workflow.defn
 class Workflow:
@@ -20,26 +15,26 @@ class Workflow:
     """
 
     def __init__(self) -> None:
-        self._state = WORKFLOW_INITIAL_STATE
+        self._state = ""
 
     @workflow.run
     async def run(self) -> str:
-        await workflow.wait_condition(lambda: self._state != WORKFLOW_INITIAL_STATE)
+        await workflow.wait_condition(lambda: self._state != "")
         return self._state
 
     @workflow.update
     async def my_update(self, arg: str) -> str:
         self._state = arg
-        return UPDATE_RESULT
+        return "update-result"
 
     @my_update.validator
     def my_validate(self, arg: str):
-        if arg == BAD_UPDATE_ARG:
+        if arg == "bad-update-arg":
             raise ValueError("Invalid Update argument")
 
 
 async def checker(_: Runner, handle: WorkflowHandle):
-    bad_update_handle = await handle.start_update(Workflow.my_update, BAD_UPDATE_ARG)
+    bad_update_handle = await handle.start_update(Workflow.my_update, "bad-update-arg")
     try:
         await bad_update_handle.result()
     except WorkflowUpdateFailedError:
@@ -47,11 +42,11 @@ async def checker(_: Runner, handle: WorkflowHandle):
     else:
         assert False, "Expected Update to be rejected due to validation failure"
 
-    update_handle = await handle.start_update(Workflow.my_update, UPDATE_ARG)
+    update_handle = await handle.start_update(Workflow.my_update, "update-arg")
     update_result = await update_handle.result()
-    assert update_result == UPDATE_RESULT
+    assert update_result == "update-result"
     result = await handle.result()
-    assert result == UPDATE_ARG
+    assert result == "update-arg"
 
 
 register_feature(workflows=[Workflow], check_result=checker)

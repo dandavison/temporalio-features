@@ -5,18 +5,15 @@ from temporalio.client import WorkflowHandle
 
 from harness.python.feature import Runner, register_feature
 
-WORKFLOW_INITIAL_STATE = "1"
-SIGNAL_ARG = "2"
-
 
 @workflow.defn
 class Workflow:
     def __init__(self) -> None:
-        self._state = WORKFLOW_INITIAL_STATE
+        self._state = ""
 
     @workflow.run
     async def run(self) -> str:
-        await workflow.wait_condition(lambda: self._state != WORKFLOW_INITIAL_STATE)
+        await workflow.wait_condition(lambda: self._state != "")
         return self._state
 
     @workflow.signal
@@ -31,12 +28,12 @@ async def start(runner: Runner) -> WorkflowHandle:
         task_queue=runner.task_queue,
         execution_timeout=timedelta(minutes=1),
     )
-    await handle.signal(Workflow.my_signal, SIGNAL_ARG)
+    await handle.signal(Workflow.my_signal, "arg")
     return handle
 
 
 register_feature(
     workflows=[Workflow],
-    expect_run_result=SIGNAL_ARG,
+    expect_run_result="arg",
     start=start,
 )
