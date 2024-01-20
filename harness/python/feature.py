@@ -106,6 +106,8 @@ class Feature:
 
 
 class Runner:
+    client: Client
+
     def __init__(
         self,
         *,
