@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from temporalio import workflow
 from temporalio.client import WorkflowHandle, WorkflowUpdateFailedError
 

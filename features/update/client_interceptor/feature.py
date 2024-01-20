@@ -1,8 +1,6 @@
-import asyncio
-from datetime import timedelta
 from typing import Any
 
-from temporalio import activity, workflow
+from temporalio import workflow
 from temporalio.client import (
     ClientConfig,
     Interceptor,

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from temporalio import workflow
 from temporalio.client import WorkflowHandle
 

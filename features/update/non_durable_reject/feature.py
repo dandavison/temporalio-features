@@ -1,7 +1,4 @@
-import asyncio
-from datetime import timedelta
-
-from temporalio import activity, workflow
+from temporalio import workflow
 from temporalio.client import WorkflowHandle, WorkflowUpdateFailedError
 from temporalio.exceptions import ApplicationError
 
