@@ -477,6 +477,7 @@ func (r *Runner) handleSingleHistory(ctx context.Context, client client.Client, 
 			// Scrub, then check equality
 			existingHist.ScrubRunSpecificFields()
 			if !currHistScrubbed.Equals(existingHist) {
+				r.log.Error(fmt.Sprintf("history failed for version %v:\n\nactual: %v\n\nexpected: %v", version, currHistScrubbed, existingHist))
 				// Convert both to JSON because it shows a better diff
 				actualJSON, err := json.MarshalIndent(currHistScrubbed, "", "  ")
 				if err != nil {
@@ -486,6 +487,7 @@ func (r *Runner) handleSingleHistory(ctx context.Context, client client.Client, 
 				if err != nil {
 					return err
 				}
+				r.log.Error(fmt.Sprintf("history failed for version %v JSON:\n\nactual: %v\n\nexpected: %v", version, string(actualJSON), string(expectedJSON)))
 				// Technically, in Go, the version may be empty
 				currVersion := r.config.Version
 				if currVersion == "" {
