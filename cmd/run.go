@@ -488,6 +488,10 @@ func (r *Runner) handleSingleHistory(ctx context.Context, client client.Client, 
 					return err
 				}
 				r.log.Error(fmt.Sprintf("history failed for version %v JSON:\n\nactual: %v\n\nexpected: %v", version, string(actualJSON), string(expectedJSON)))
+				if string(actualJSON) == string(expectedJSON) {
+					r.log.Warn("histories compared unequal, but JSON is identical")
+					continue
+				}
 				// Technically, in Go, the version may be empty
 				currVersion := r.config.Version
 				if currVersion == "" {
