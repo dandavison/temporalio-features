@@ -81,8 +81,8 @@ async def _check_result_body(runner: Runner, handle: WorkflowHandle) -> None:
     ), "Expected update to be handled on post-CAN run"
 
 
-# Regular function that starts a new thread to run the async body
-def check_result_in_new_thread(runner: Runner, handle: WorkflowHandle) -> None:
+# Now an async function that starts a new thread to run the async body
+async def check_result_in_new_thread(runner: Runner, handle: WorkflowHandle) -> None:
     def run_in_thread():
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
