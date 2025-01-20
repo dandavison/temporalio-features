@@ -37,7 +37,6 @@ async def admitted_update_task(
 async def workflow_update_has_been_admitted(
     client: Client, workflow_id: str, update_id: str
 ) -> bool:
-    print("🟠 polling for update")
     try:
         await client.workflow_service.poll_workflow_execution_update(
             PollWorkflowExecutionUpdateRequest(
@@ -48,7 +47,6 @@ async def workflow_update_has_been_admitted(
                 ),
             )
         )
-        print("🟠🟠 poll succeeded")
         return True
     except RPCError as err:
         if err.status != RPCStatusCode.NOT_FOUND:

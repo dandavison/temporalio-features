@@ -18,6 +18,8 @@ from harness.python.util import admitted_update_task
 first_run_wft_is_in_progress = threading.Event()
 update_has_been_admitted = threading.Event()
 
+VERBOSE = False
+
 
 @workflow.defn
 class Workflow:
@@ -31,10 +33,12 @@ class Workflow:
             update_has_been_admitted.wait()
 
         info = workflow.info()
-        print(f"🟢 info.continued_run_id: {info.continued_run_id}")
+        if VERBOSE:
+            print(f"🟢 info.continued_run_id: {info.continued_run_id}")
         if info.continued_run_id is not None:
             await workflow.wait_condition(lambda: self.received_update)
-            print("🟢 received update")
+            if VERBOSE:
+                print("🟢 received update")
             return info.run_id
 
         workflow.continue_as_new()
@@ -62,16 +66,19 @@ async def _check_result_body(runner: Runner, handle: WorkflowHandle) -> None:
     # Cause an update to be admitted while the first WFT is in progress
     first_run_wft_is_in_progress.wait()
     # The workflow is now blocking its thread waiting for the update to be admitted
-    print("🔵 sending update")
+    if VERBOSE:
+        print("🔵 sending update")
     update_task = await admitted_update_task(
         runner.client, handle, Workflow.update, "update-id"
     )
-    print("🔵 update admitted, waiting for update result")
+    if VERBOSE:
+        print("🔵 update admitted, waiting for update result")
     # Unblock the workflow so that it sends the CAN command.
     update_has_been_admitted.set()
     # The workflow will now CAN; the update should be handled on the post-CAN run.
     update_run_id = await update_task
-    print(f"🔵 update result: {update_run_id}")
+    if VERBOSE:
+        print(f"🔵 update result: {update_run_id}")
     assert (
         handle.first_execution_run_id
         and update_run_id
