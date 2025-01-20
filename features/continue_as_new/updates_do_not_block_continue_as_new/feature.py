@@ -1,3 +1,4 @@
+import asyncio
 import threading
 from datetime import timedelta
 from uuid import uuid4
@@ -57,7 +58,8 @@ async def start(runner: Runner) -> WorkflowHandle:
     )
 
 
-async def check_result(runner: Runner, handle: WorkflowHandle) -> None:
+# Helper async function for the check_result logic
+async def _check_result_body(runner: Runner, handle: WorkflowHandle) -> None:
     print(f"🔵 object id is {id(first_run_wft_is_in_progress)}")
     # Cause an update to be admitted while the first WFT is in progress
     first_run_wft_is_in_progress.wait()
@@ -79,10 +81,23 @@ async def check_result(runner: Runner, handle: WorkflowHandle) -> None:
     ), "Expected update to be handled on post-CAN run"
 
 
+# Regular function that starts a new thread to run the async body
+def check_result_in_new_thread(runner: Runner, handle: WorkflowHandle) -> None:
+    def run_in_thread():
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(_check_result_body(runner, handle))
+        loop.close()
+
+    thread = threading.Thread(target=run_in_thread)
+    thread.start()
+    thread.join()
+
+
 register_feature(
     workflows=[Workflow],
     start=start,
-    check_result=check_result,
+    check_result=check_result_in_new_thread,
     # Disable sandbox in order to allow this test to "cheat" by sharing state between the
     # client and the workflow.
     worker_config=WorkerConfig(workflow_runner=UnsandboxedWorkflowRunner()),
