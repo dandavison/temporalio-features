@@ -86,12 +86,12 @@ async def check_result_in_new_thread(runner: Runner, handle: WorkflowHandle) -> 
     def run_in_thread():
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(_check_result_body(runner, handle))
-        loop.close()
+        try:
+            loop.run_until_complete(_check_result_body(runner, handle))
+        finally:
+            loop.close()
 
-    thread = threading.Thread(target=run_in_thread)
-    thread.start()
-    thread.join()
+    await asyncio.to_thread(run_in_thread)
 
 
 register_feature(
