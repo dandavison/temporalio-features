@@ -29,7 +29,6 @@ class Workflow:
         if not first_run_wft_is_in_progress.is_set():
             first_run_wft_is_in_progress.set()
             update_has_been_admitted.wait()
-        print(f"🟢 object id is {id(first_run_wft_is_in_progress)}")
 
         info = workflow.info()
         print(f"🟢 info.continued_run_id: {info.continued_run_id}")
@@ -60,7 +59,6 @@ async def start(runner: Runner) -> WorkflowHandle:
 
 # Helper async function for the check_result logic
 async def _check_result_body(runner: Runner, handle: WorkflowHandle) -> None:
-    print(f"🔵 object id is {id(first_run_wft_is_in_progress)}")
     # Cause an update to be admitted while the first WFT is in progress
     first_run_wft_is_in_progress.wait()
     # The workflow is now blocking its thread waiting for the update to be admitted
@@ -86,12 +84,12 @@ async def check_result_in_new_thread(runner: Runner, handle: WorkflowHandle) -> 
     def run_in_thread():
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(_check_result_body(runner, handle))
-        loop.close()
+        try:
+            loop.run_until_complete(_check_result_body(runner, handle))
+        finally:
+            loop.close()
 
-    thread = threading.Thread(target=run_in_thread)
-    thread.start()
-    thread.join()
+    await asyncio.to_thread(run_in_thread)
 
 
 register_feature(
