@@ -12,6 +12,7 @@ packages = [
 [tool.poetry.dependencies]
 python = "^3.8"
 temporalio = "^1.9.0"
+opentelemetry-exporter-otlp-proto-grpc = "^1.29.0"
 
 [tool.poetry.dev-dependencies]
 mypy = "^0.961"

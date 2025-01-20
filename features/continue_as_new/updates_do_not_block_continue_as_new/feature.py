@@ -1,13 +1,25 @@
 import threading
+import time
 from datetime import timedelta
+from typing import cast
 
+from opentelemetry import trace
+from opentelemetry.sdk.trace import Tracer
 from temporalio import workflow
 from temporalio.client import WorkflowHandle
 
 from harness.python.feature import Runner, register_feature
+from harness.python.otel import (
+    create_tracer_provider,
+    start_as_current_client_span,
+    start_as_current_workflow_span,
+)
 from harness.python.util import admitted_update_task
 
-WORKFLOW_ID = "TestID"
+WORKFLOW_ID = "TestID-5"
+
+provider = create_tracer_provider("Workflow")
+tracer = cast(Tracer, provider.get_tracer(__name__))
 
 
 # Note: you should usually never block the thread in workflow code. Here we are doing it
@@ -22,6 +34,18 @@ update_has_been_admitted = threading.Event()
 class Workflow:
     @workflow.run
     async def run(self) -> str:
+        with start_as_current_workflow_span(
+            tracer=tracer,
+            name="WorkflowRun",
+            method="WorkflowRun",
+            request_type="WorkflowRun",
+            request_payload="{}",
+            response_type="WorkflowRunResult",
+        ) as span:
+            span.add_event("hello from workflow run")
+            trace.get_tracer_provider().force_flush()  # type: ignore
+            time.sleep(5)
+
         if not first_run_wft_is_in_progress.is_set():
             first_run_wft_is_in_progress.set()
             update_has_been_admitted.wait()
@@ -39,6 +63,17 @@ class Workflow:
 
 
 async def start(runner: Runner) -> WorkflowHandle:
+    with start_as_current_client_span(
+        tracer=tracer,
+        name="WorkflowRun",
+        method="WorkflowRun",
+        request_type="WorkflowRun",
+        request_payload="{}",
+        response_type="WorkflowRunResult",
+    ) as span:
+        span.add_event("hello from client")
+        # trace.get_tracer_provider().force_flush()  # type: ignore
+        # time.sleep(5)
     return await runner.client.start_workflow(
         Workflow.run,
         id=WORKFLOW_ID,
