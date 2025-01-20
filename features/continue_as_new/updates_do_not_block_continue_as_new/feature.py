@@ -1,5 +1,4 @@
 import threading
-import time
 from datetime import timedelta
 from uuid import uuid4
 
@@ -26,9 +25,9 @@ class Workflow:
 
     @workflow.run
     async def run(self) -> str:
-        # if not first_run_wft_is_in_progress.is_set():
-        #     first_run_wft_is_in_progress.set()
-        #     update_has_been_admitted.wait()
+        if not first_run_wft_is_in_progress.is_set():
+            first_run_wft_is_in_progress.set()
+            update_has_been_admitted.wait()
         print(f"🟢 object id is {id(first_run_wft_is_in_progress)}")
 
         info = workflow.info()
@@ -61,17 +60,16 @@ async def start(runner: Runner) -> WorkflowHandle:
 async def check_result(runner: Runner, handle: WorkflowHandle) -> None:
     print(f"🔵 object id is {id(first_run_wft_is_in_progress)}")
     # Cause an update to be admitted while the first WFT is in progress
-    # first_run_wft_is_in_progress.wait()
+    first_run_wft_is_in_progress.wait()
     # The workflow is now blocking its thread waiting for the update to be admitted
-    time.sleep(0.1)
     print("🔵 sending update")
     update_task = await admitted_update_task(
         runner.client, handle, Workflow.update, "update-id"
     )
     print("🔵 update admitted, waiting for update result")
     # Unblock the workflow so that it sends the CAN command.
-    # update_has_been_admitted.set()
-    # The workflow will now CAN and the update should be handled on the post-CAN run.
+    update_has_been_admitted.set()
+    # The workflow will now CAN; the update should be handled on the post-CAN run.
     update_run_id = await update_task
     print(f"🔵 update result: {update_run_id}")
     assert (
