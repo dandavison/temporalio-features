@@ -148,6 +148,15 @@ build-backend = "poetry.core.masonry.api"`
 		return nil, fmt.Errorf("failed writing pyproject.toml: %w", err)
 	}
 
+	// If there's a harness folder, symlink it so that "python -m harness.python.main" will work
+	harnessSrc := filepath.Join(options.BaseDir, "harness")
+	harnessDst := filepath.Join(dir, "harness")
+	if stat, err := os.Stat(harnessSrc); err == nil && stat.IsDir() {
+		if err := os.Symlink(harnessSrc, harnessDst); err != nil && !os.IsExist(err) {
+			return nil, fmt.Errorf("failed to symlink harness folder: %w", err)
+		}
+	}
+
 	// Install dependencies
 	cmd := exec.CommandContext(ctx, "uv", "sync", "--no-install-project", "-v")
 	cmd.Dir = dir
