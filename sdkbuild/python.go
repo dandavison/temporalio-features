@@ -158,7 +158,7 @@ build-backend = "poetry.core.masonry.api"`
 	}
 
 	// Install dependencies
-	cmd := exec.CommandContext(ctx, "uv", "sync", "--no-install-project", "-v")
+	cmd := exec.CommandContext(ctx, "uv", "sync", "-v")
 	cmd.Dir = dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if options.ApplyToCommand != nil {
