@@ -117,47 +117,49 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 		versionStr = "{ file = " + strconv.Quote(absWheel) + " }"
 	}
 
-	// Make a real folder for the ephemeral package so editable install is valid
+	// Make ephemeral package directory
 	packageName := "python_program_" + strings.ReplaceAll(filepath.Base(dir), "-", "_")
-	if err := os.MkdirAll(filepath.Join(dir, packageName), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, packageName), 0o755); err != nil {
 		return nil, fmt.Errorf("failed creating package dir: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, packageName, "__init__.py"), nil, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, packageName, "__init__.py"), nil, 0o644); err != nil {
 		return nil, fmt.Errorf("failed writing __init__.py: %w", err)
 	}
 
-	// Write ephemeral pyproject
+	// Build the old-style Poetry TOML.
+	// IMPORTANT: The block is [tool.poetry.dependencies],
+	// not [dependencies] in a [project] block.
 	pyProjectTOML := `
-[project]
+[tool.poetry]
 name = "` + packageName + `"
 version = "0.1.0"
 description = "Temporal SDK Python Test"
-authors = [{ name = "Temporal Technologies Inc", email = "sdk@temporal.io" }]
-requires-python = "~=3.9"
+authors = ["Temporal Technologies Inc <sdk@temporal.io>"]
 
-[dependencies]
+[tool.poetry.dependencies]
+python = "~3.9"
 temporalio = ` + versionStr + `
 ` + options.DependencyName + ` = { path = "../" }
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"`
-	if err := os.WriteFile(filepath.Join(dir, "pyproject.toml"), []byte(pyProjectTOML), 0644); err != nil {
+build-backend = "poetry.core.masonry.api"
+`
+	if err := os.WriteFile(filepath.Join(dir, "pyproject.toml"), []byte(pyProjectTOML), 0o644); err != nil {
 		return nil, fmt.Errorf("failed writing pyproject.toml: %w", err)
 	}
 
-	// If there's a harness/ subdirectory, symlink it for "python -m harness"
+	// Symlink harness/ if present
 	harnessSrc := filepath.Join(options.BaseDir, "harness")
 	harnessDst := filepath.Join(dir, "harness")
 	if stat, err := os.Stat(harnessSrc); err == nil && stat.IsDir() {
-		symErr := os.Symlink(harnessSrc, harnessDst)
-		if symErr != nil && !os.IsExist(symErr) {
-			return nil, fmt.Errorf("failed symlinking harness: %w", symErr)
+		if err := os.Symlink(harnessSrc, harnessDst); err != nil && !os.IsExist(err) {
+			return nil, fmt.Errorf("failed symlinking harness: %w", err)
 		}
 	}
 
-	// Actually install the ephemeral project (and thus temporalio)
-	cmd := exec.CommandContext(ctx, "uv", "sync", "-v")
+	// Actually install ephemeral project (which includes temporalio)
+	cmd := exec.CommandContext(ctx, "poetry", "install", "--no-root")
 	cmd.Dir = dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if options.ApplyToCommand != nil {
@@ -193,7 +195,7 @@ func (p *PythonProgram) Dir() string { return p.dir }
 // name of the module.
 func (p *PythonProgram) NewCommand(ctx context.Context, args ...string) (*exec.Cmd, error) {
 	args = append([]string{"run", "python", "-m"}, args...)
-	cmd := exec.CommandContext(ctx, "uv", args...)
+	cmd := exec.CommandContext(ctx, "poetry", args...)
 	cmd.Dir = p.dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd, nil
