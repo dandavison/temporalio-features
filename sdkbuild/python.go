@@ -51,7 +51,7 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 		return nil, fmt.Errorf("dependency name required")
 	}
 
-	// Create temp dir if needed that we will remove if creating is unsuccessful
+	// Create temp dir if needed
 	success := false
 	var dir string
 	if options.DirName != "" {
@@ -63,17 +63,17 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 			return nil, fmt.Errorf("failed making temp dir: %w", err)
 		}
 		defer func() {
+			// Clean up if we fail
 			if !success {
-				// Intentionally swallow error
 				_ = os.RemoveAll(dir)
 			}
 		}()
 	}
 
-	// Use semantic version or path if it's a path
+	// Use semantic version or handle local path
 	versionStr := strconv.Quote(strings.TrimPrefix(options.Version, "v"))
 	if strings.ContainsAny(options.Version, `/\`) {
-		// We expect a dist/ directory with a single whl file present
+		// We expect a dist/*.whl in the given local SDK path
 		sdkPath, err := filepath.Abs(options.Version)
 		if err != nil {
 			return nil, fmt.Errorf("unable to make sdk path absolute: %w", err)
@@ -86,41 +86,38 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 			return nil, fmt.Errorf("failed glob wheel lookup: %w", err)
 		} else if len(wheels) == 0 && !triedBuilding {
 			triedBuilding = true
-			// Try to build the project
+			// First install dependencies
 			cmd := exec.CommandContext(ctx, "uv", "sync", "--no-install-project")
 			cmd.Dir = sdkPath
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-			err = cmd.Run()
-			if err != nil {
-				return nil, fmt.Errorf("problem installing deps when building sdk by path: %w", err)
+			if err := cmd.Run(); err != nil {
+				return nil, fmt.Errorf("problem installing deps for local SDK: %w", err)
 			}
+			// Then build the wheel
 			cmd = exec.CommandContext(ctx, "poetry", "build")
 			cmd.Dir = sdkPath
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-			err = cmd.Run()
-			if err != nil {
-				return nil, fmt.Errorf("problem buildling sdk by path: %w", err)
+			if err := cmd.Run(); err != nil {
+				return nil, fmt.Errorf("problem building local SDK: %w", err)
 			}
-			// This constitutes a legitimate use of goto, fight me.
 			goto getWheels
 		} else if len(wheels) != 1 {
-			return nil, fmt.Errorf("expected single dist wheel, found %v - consider cleaning dist dir", wheels)
+			return nil, fmt.Errorf("expected single dist wheel, found %v", wheels)
 		}
 
 		absWheel, err := filepath.Abs(wheels[0])
 		if err != nil {
 			return nil, fmt.Errorf("unable to make wheel path absolute: %w", err)
 		}
-		// There's a strange bug in Poetry or somewhere deeper where, on Windows,
-		// the single drive letter has to be capitalized
+		// Work around Windows single drive letter case
 		if runtime.GOOS == "windows" && absWheel[1] == ':' {
 			absWheel = strings.ToUpper(absWheel[:1]) + absWheel[1:]
 		}
-		versionStr = "{ path = " + strconv.Quote(absWheel) + " }"
+		// Use local wheel reference
+		versionStr = "{ file = " + strconv.Quote(absWheel) + " }"
 	}
 
-	// Create a real Python package folder so the editable install won't fail.
-	// Replace hyphens with underscores to match how Python package naming typically works.
+	// Make a real folder for the ephemeral package so editable install is valid
 	packageName := "python_program_" + strings.ReplaceAll(filepath.Base(dir), "-", "_")
 	if err := os.MkdirAll(filepath.Join(dir, packageName), 0755); err != nil {
 		return nil, fmt.Errorf("failed creating package dir: %w", err)
@@ -129,6 +126,7 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 		return nil, fmt.Errorf("failed writing __init__.py: %w", err)
 	}
 
+	// Write ephemeral pyproject
 	pyProjectTOML := `
 [project]
 name = "` + packageName + `"
@@ -148,16 +146,17 @@ build-backend = "poetry.core.masonry.api"`
 		return nil, fmt.Errorf("failed writing pyproject.toml: %w", err)
 	}
 
-	// If there's a harness folder, symlink it so that "python -m harness.python.main" will work
+	// If there's a harness/ subdirectory, symlink it for "python -m harness"
 	harnessSrc := filepath.Join(options.BaseDir, "harness")
 	harnessDst := filepath.Join(dir, "harness")
 	if stat, err := os.Stat(harnessSrc); err == nil && stat.IsDir() {
-		if err := os.Symlink(harnessSrc, harnessDst); err != nil && !os.IsExist(err) {
-			return nil, fmt.Errorf("failed to symlink harness folder: %w", err)
+		symErr := os.Symlink(harnessSrc, harnessDst)
+		if symErr != nil && !os.IsExist(symErr) {
+			return nil, fmt.Errorf("failed symlinking harness: %w", symErr)
 		}
 	}
 
-	// Install dependencies
+	// Actually install the ephemeral project (and thus temporalio)
 	cmd := exec.CommandContext(ctx, "uv", "sync", "-v")
 	cmd.Dir = dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -167,7 +166,7 @@ build-backend = "poetry.core.masonry.api"`
 		}
 	}
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("failed installing: %w", err)
+		return nil, fmt.Errorf("failed installing ephemeral project: %w", err)
 	}
 
 	success = true
