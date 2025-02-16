@@ -118,9 +118,20 @@ func BuildPythonProgram(ctx context.Context, options BuildPythonProgramOptions) 
 		}
 		versionStr = "{ path = " + strconv.Quote(absWheel) + " }"
 	}
+
+	// Create a real Python package folder so the editable install won't fail.
+	// Replace hyphens with underscores to match how Python package naming typically works.
+	packageName := "python_program_" + strings.ReplaceAll(filepath.Base(dir), "-", "_")
+	if err := os.MkdirAll(filepath.Join(dir, packageName), 0755); err != nil {
+		return nil, fmt.Errorf("failed creating package dir: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, packageName, "__init__.py"), nil, 0644); err != nil {
+		return nil, fmt.Errorf("failed writing __init__.py: %w", err)
+	}
+
 	pyProjectTOML := `
 [project]
-name = "python-program-` + filepath.Base(dir) + `"
+name = "` + packageName + `"
 version = "0.1.0"
 description = "Temporal SDK Python Test"
 authors = [{ name = "Temporal Technologies Inc", email = "sdk@temporal.io" }]
@@ -137,7 +148,7 @@ build-backend = "poetry.core.masonry.api"`
 		return nil, fmt.Errorf("failed writing pyproject.toml: %w", err)
 	}
 
-	// Install
+	// Install dependencies
 	cmd := exec.CommandContext(ctx, "uv", "sync", "--no-install-project", "-v")
 	cmd.Dir = dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
